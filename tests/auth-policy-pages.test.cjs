@@ -9,5 +9,5 @@ test('login support links resolve on both subpath and root hosting and preserve 
 });
 test('policy pages are public, describe actual storage/payment boundaries, and are precached',()=>{
  for(const file of ['privacy.html','terms.html']){const html=read(file);assert.ok(html.includes('class="legalPage"'));assert.ok(html.includes('href="./index.html"'));assert.ok(html.includes('0243443688'));assert.ok(html.includes('alatipha@ymail.com'));assert.equal(html.includes('src="./app.js"'),false);assert.ok(read('sw.js').includes('./'+file));}
- const privacy=read('privacy.html'),terms=read('terms.html');assert.ok(privacy.includes('Payment ledgers, audit records and a deletion marker'));assert.ok(privacy.includes('quiz results do not currently synchronise'));assert.ok(privacy.includes('Data Protection Act, 2012 (Act 843)'));assert.ok(terms.includes('not automatically debit or renew'));assert.ok(terms.includes('does not restart an existing trial'));
+ const privacy=read('privacy.html'),terms=read('terms.html');assert.ok(privacy.includes('Payment ledgers, audit records and a deletion marker'));assert.ok(privacy.includes('Completed practice-result summaries synchronise'));assert.ok(privacy.includes('Data Protection Act, 2012 (Act 843)'));assert.ok(terms.includes('not automatically debit or renew'));assert.ok(terms.includes('does not restart an existing trial'));
 });

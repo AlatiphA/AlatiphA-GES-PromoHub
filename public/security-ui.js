@@ -102,6 +102,7 @@ function securityMessage(text){document.getElementById('securityMessage').textCo
 async function securityCall(name,data={}){return (await firebase.app().functions('us-central1').httpsCallable(name)(data)).data;}
 async function securityWork(work){try{await work();}catch(e){securityMessage(e.message || 'Operation failed.');}}
 function securityRender(){
+ if(typeof updateAccountUI==='function')updateAccountUI(cloudUser);
  if(typeof window!=='undefined')window.PromoHubReports?.update();
  if(typeof window!=='undefined')window.PromoHubPracticeSync?.update();
  if(securityProfile)document.getElementById('accountPanel')?.classList?.remove('profileRefreshing');

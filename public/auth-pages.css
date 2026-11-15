@@ -5,6 +5,9 @@
 .authBrand{gap:12px;font-size:16px;margin-bottom:26px}.authBrand .authLogo{width:40px;height:40px;border-radius:10px}.authBrand span{min-width:0;overflow-wrap:anywhere}
 .authLayout .authCard h2{font-size:30px;margin-bottom:12px}.authLayout .authCard #authSubtitle{font-size:15px;margin-bottom:28px}
 .authLayout .authField{margin-bottom:18px}.authLayout .authField label{font-size:14px}.authLayout .authCard input{min-height:48px;padding:12px 14px;font-size:16px}
+/* Keep field text clear of the leading icon and password visibility button. */
+.authLayout .authCard .authInputWrap input{padding-left:46px}
+.authLayout .authCard .authPasswordField input{padding-right:54px}
 html[data-ui-theme] .authLayout .authCard .authPrimaryBtn{background:#1d3025;color:#fff;border-color:#1d3025;min-height:48px;padding:12px;font-size:16px}
 html[data-ui-theme="dark"] .authLayout .authCard .authPrimaryBtn{background:#365542;border-color:#365542}
 .authLayout .authCard .authGoogleBtn{min-height:48px;font-size:15px;padding:10px}.authLayout .authCard .authSignupRow{font-size:14px;margin:16px 0 20px}

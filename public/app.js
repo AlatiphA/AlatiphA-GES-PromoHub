@@ -142,7 +142,7 @@ let fontFamily =
    APP VERSION
    Change this on every release
 ========================= */
-const APP_VERSION = "1.11.28";
+const APP_VERSION = "1.11.29";
 
 const versionEl =
   document.getElementById(
@@ -2784,7 +2784,7 @@ function showAuth() { resetAuthPasswordVisibility(); if (authScreen) authScreen.
 function hideAuth() { if (authScreen) authScreen.classList.remove("active"); }
 
 function initials(name, email) {
-  const source = (name || email || "U").trim();
+  const source = name?.trim() || email?.trim() || "U";
   const parts = source.split(/\s+/).filter(Boolean);
   return ((parts[0]?.[0] || "U") + (parts.length > 1 ? parts[parts.length-1][0] : "")).toUpperCase();
 }
@@ -2803,7 +2803,8 @@ async function ensureUserProfile(user) {
 function updateAccountUI(user) {
   // Restored Auth supplies identity immediately; server profile updates arrive separately.
   if ((user?.uid || '') !== (cloudUser?.uid || '')) return;
-  [document.getElementById("profileAvatar"), document.getElementById("libraryProfileAvatar"), document.getElementById("accountAvatar")].forEach(el => setAvatar(el,user));
+  const avatar = user ? {displayName:securityProfile?.displayName || user.displayName,email:user.email,photoURL:user.photoURL} : null;
+  [document.getElementById("profileAvatar"), document.getElementById("libraryProfileAvatar"), document.getElementById("accountAvatar")].forEach(el => setAvatar(el,avatar));
   document.getElementById("accountName").textContent = user ? (securityProfile?.displayName || user.displayName || user.email || "PromoHub user") : "Account connection paused";
   document.getElementById("accountEmail").textContent = user?.email || "";
   if (!user || !securityProfile) document.getElementById("accountType").textContent = !user ? "Reconnect to restore account controls" : user.emailVerified ? "Account details updating…" : "Email verification required";
