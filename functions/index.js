@@ -32,6 +32,11 @@ function target(req) {
  if (typeof uid !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) throw new HttpsError('invalid-argument','Invalid account.');
  return uid;
 }
+async function contentMember(req){
+ const uid=await member(req),[actual,role,deletion]=await Promise.all([admin.auth().getUser(uid),db.doc('contentReviewers/'+uid).get(),db.doc('accountDeletions/'+uid).get()]);
+ if(actual.disabled||!actual.emailVerified||deletion.exists||!(actual.customClaims?.promohubAdmin===true&&req.auth.token.promohubAdmin===true||role.data()?.active===true))throw new HttpsError('permission-denied','Content reviewer access required.');
+ return uid;
+}
 function audit(tx,actor,action,uid,details={}) {
  tx.set(db.collection('auditLogs').doc(), {actor,action,targetUid:uid,details,createdAt:stamp()});
 }
@@ -141,6 +146,7 @@ exports.deletePromoHubAccount = onCall(options,async req => {
  await db.doc(`accountDeletions/${uid}`).set({startedAt:stamp()});
  await ref.set({accountStatus:'disabled',updatedAt:stamp()},{merge:true});
  await db.recursiveDelete(ref);
+ await db.doc('contentReviewers/'+uid).delete();
  await db.doc(`premiumRequests/${uid}`).delete();
  await db.doc(`subscriptionRequests/${uid}`).delete();
  await admin.auth().deleteUser(uid);
@@ -148,6 +154,8 @@ exports.deletePromoHubAccount = onCall(options,async req => {
 });
 
 Object.assign(exports,require('./payments.cjs')({onCall,options,HttpsError,db,member,identity,target,stamp,audit,policy}));
+Object.assign(exports,require('./study-data.cjs')({onCall,options,HttpsError,db,admin,member}));
+Object.assign(exports,require('./reviewer-access.cjs')({onCall,options,HttpsError,db,admin,member,stamp,audit}));
 
 Object.assign(exports,require('./account-security.cjs')({onCall,options,HttpsError,db,admin,stamp,audit,policy}));
 
@@ -161,7 +169,7 @@ Object.assign(exports,require('./subscription-reminders.cjs')({onSchedule:requir
 
 Object.assign(exports,require('./admin-overview.cjs')({onCall,options,HttpsError,db,admin,member}));
 
-Object.assign(exports,require('./quizzes.cjs')({onCall,options,HttpsError,db,admin,member,stamp,audit}));
+Object.assign(exports,require('./quizzes.cjs')({onCall,options,HttpsError,db,admin,member,contentMember,stamp,audit}));
 
-Object.assign(exports,require('./question-reports.cjs')({onCall,options,HttpsError,db,admin,member,stamp,audit}));
+Object.assign(exports,require('./question-reports.cjs')({onCall,options,HttpsError,db,admin,member,contentMember,stamp,audit}));
 Object.assign(exports,require('./push-notifications.cjs')({onCall,onDocumentWritten:require('firebase-functions/v2/firestore').onDocumentWritten,options,HttpsError,db,admin,member,stamp,audit}));

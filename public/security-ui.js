@@ -61,8 +61,10 @@ function securityEndGuestChoice(){securityGuestChosen=false;try{sessionStorage.r
 let securityLocalOwner=localStorage.getItem('ges-promohub-security-owner') || '';
 function securityLocalSuffix(){return securityLocalOwner ? '-user-'+securityLocalOwner : '';}
 function securitySwitchLocal(user){
+ if(typeof window!=='undefined')window.PromoHubStudyBackup?.reset();
  const next=user?.uid || '';
  if(securityLocalOwner!==next){
+  if(securityReviewerStop){securityReviewerStop();securityReviewerStop=null;}securityReviewer=false;
   if(typeof readerLoadGeneration==='number')readerLoadGeneration++;
   if(rendition)backBtn.click();
   localStorage.setItem('ges-promohub-account-prefs-'+(securityLocalOwner || 'guest'),JSON.stringify(localPreferences()));
@@ -88,7 +90,7 @@ function securitySwitchLocal(user){
  }
 }
 /* Integrates account security into the existing v1.6.0 profile panel. */
-let securityProfile=null,securityClaims={},securityEpoch=0,securityStop=null,securityRegistering=false;
+let securityProfile=null,securityClaims={},securityEpoch=0,securityStop=null,securityRegistering=false,securityReviewer=false,securityReviewerStop=null;
 let securityReconnectTimer=null,securityReconnectDelay=30000;
 function securityDeadline(work,milliseconds,message){let timer;return Promise.race([Promise.resolve().then(work),new Promise((_,reject)=>{timer=setTimeout(()=>{const error=Error(message);error.code='functions/deadline-exceeded';reject(error);},milliseconds);})]).finally(()=>clearTimeout(timer));}
 function securityScheduleReconnect(){
@@ -100,6 +102,8 @@ function securityMessage(text){document.getElementById('securityMessage').textCo
 async function securityCall(name,data={}){return (await firebase.app().functions('us-central1').httpsCallable(name)(data)).data;}
 async function securityWork(work){try{await work();}catch(e){securityMessage(e.message || 'Operation failed.');}}
 function securityRender(){
+ if(typeof window!=='undefined')window.PromoHubReports?.update();
+ if(typeof window!=='undefined')window.PromoHubPracticeSync?.update();
  if(securityProfile)document.getElementById('accountPanel')?.classList?.remove('profileRefreshing');
  if(typeof window!=='undefined'&&window.PromoHubPush)window.PromoHubPush.update();
  if(typeof window!=='undefined'&&window.PromoHubSync)window.PromoHubSync.update();
@@ -107,7 +111,7 @@ function securityRender(){
  if(typeof dashboardUpdate==='function')dashboardUpdate();
  document.getElementById('accountName').textContent=securityProfile?.displayName || cloudUser?.displayName || cloudUser?.email || 'PromoHub user';
  document.getElementById('accountType').textContent=cloudUser?.emailVerified ? (securityProfile ? `${securityProfile.accountTier || 'free'} · ${securityProfile.accountStatus || 'connecting'}` : 'Account details updating…') : 'Email verification required';
- const administrationLink=document.getElementById('administrationLink');if(administrationLink)administrationLink.hidden=!securityIsAdmin();
+ const administrationLink=document.getElementById('administrationLink');if(administrationLink)administrationLink.hidden=!(securityIsAdmin()||securityReviewer&&cloudUser?.emailVerified&&securityProfile?.accountStatus==='active');
  if(!securityIsAdmin())securityResetAdmin();
  const verification=document.getElementById('securityVerification');if(verification)verification.hidden=!!cloudUser?.emailVerified;
  subscriptionRender();if(typeof readerModeRender==='function')readerModeRender();if(typeof window!=='undefined'&&window.PromoHubDeviceList)window.PromoHubDeviceList.start();if(typeof accountSecurityRender==='function')accountSecurityRender();
@@ -127,6 +131,7 @@ async function securityActivateCore(user){
  const profile=await securityDeadline(()=>securityCall('initializePromoHubAccount'),15000,'Account verification is taking longer than expected.');
  if(epoch!==securityEpoch)return false;
  securityClaims=claims;securityProfile=profile;
+ if(securityReviewerStop)securityReviewerStop();securityReviewer=false;securityReviewerStop=cloudDb.doc('contentReviewers/'+user.uid).onSnapshot(s=>{if(epoch!==securityEpoch||s.metadata?.fromCache===true)return;securityReviewer=s.data()?.active===true;const link=document.getElementById('administrationLink');if(link)link.hidden=!(securityIsAdmin()||securityReviewer&&securityProfile?.accountStatus==='active');},()=>{securityReviewer=false;});
  securityCacheAdminReading(user,claims,profile);
  cloudReady=subscriptionCloudAllowed();securityRender();
  if(securityStop)securityStop();

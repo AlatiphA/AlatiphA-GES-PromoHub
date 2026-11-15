@@ -3,14 +3,16 @@ let quizEpoch=0,quizDialog=null,quizBody=null,quizTimer=null,quizHeartbeat=null,
 const quizCore=window.PromoHubQuizCore;
 function quizKey(type){return 'ges-promohub-quiz-'+type+securityLocalSuffix();}
 function quizRead(type,fallback){try{return JSON.parse(localStorage.getItem(quizKey(type)))??fallback;}catch{return fallback;}}
-function quizWrite(type,data){try{localStorage.setItem(quizKey(type),JSON.stringify(data));}catch{quizWarning='Device saving is unavailable. Keep this window open to retain this attempt.';}}
+function quizWrite(type,data){try{localStorage.setItem(quizKey(type),JSON.stringify(data));if(type==='history')window.PromoHubPracticeSync?.queue(data);}catch{quizWarning='Device saving is unavailable. Keep this window open to retain this attempt.';}}
 function quizEl(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 function quizButton(text,fn){const b=quizEl('button',text);b.type='button';b.onclick=fn;return b;}
 function quizSave(){if(quizAttempt)quizWrite('attempt',quizAttempt);}
 function quizLeaseRelease(){clearInterval(quizHeartbeat);quizHeartbeat=null;if(quizOwnLease&&(quizLeaseOwnerEpoch===null?readerSessionGrant===quizGrant:readerSessionEpoch===quizLeaseOwnerEpoch))readerSessionRelease();quizOwnLease=false;quizLeaseOwnerEpoch=null;quizGrant=null;}
 function quizClose(){quizEpoch++;clearInterval(quizTimer);quizSave();quizLeaseRelease();quizBusy=false;if(quizDialog?.open)quizDialog.close();}
 function quizReset(){quizClose();quizAttempt=null;quizBank=null;quizBanks=[];quizWarning='';}
+function quizBankAllowed(id,bank){return id==='assessment-learning'||typeof subscriptionFullLibraryAccess==='function'&&subscriptionFullLibraryAccess()||bank?.access==='sample';}
 function quizAccess(){
+ if(quizAttempt&&!quizBankAllowed(quizAttempt.bankId,quizAttempt))return false;
  if(!quizOwnLease&&rendition)quizGrant=readerSessionGrant;
  if(!subscriptionReadable())return false;
  if(readerSessionPaid())return !!(quizGrant&&(quizGrant.exempt||['auto','offline'].includes(quizGrant.readingAccessMode)&&quizGrant.offlineUntilMs>Date.now()||quizGrant.readingAccessMode==='strict'&&navigator.onLine&&quizGrant.expiresAtMs>Date.now()));
@@ -59,10 +61,10 @@ function quizTick(){
 function quizHistory(){const h=quizRead('history',[]);return Array.isArray(h)?h.filter(v=>v&&typeof v.title==='string'&&Number.isFinite(v.percent)).slice(0,20):[];}
 function quizFinish(confirmFirst=true){
  if(!quizAttempt)return;if(confirmFirst&&!confirm('Submit this practice test? Unanswered questions receive no marks.'))return;
- const result=quizCore.finish(quizAttempt);quizSave();const history=quizHistory(),record=window.PromoHubRevisionCore?.record(quizAttempt,quizCore)||{title:quizAttempt.title,startedAtMs:quizAttempt.startedAtMs,finishedAtMs:quizAttempt.finishedAtMs,...result};const existing=history.findIndex(v=>v.startedAtMs===quizAttempt.startedAtMs);if(existing<0)history.unshift(record);else history[existing]=record;quizWrite('history',history.slice(0,20));clearInterval(quizTimer);quizResults();clearInterval(quizTimer);quizTimer=setInterval(quizTick,1000);
+ const result=quizCore.finish(quizAttempt);quizSave();const history=quizHistory(),record=window.PromoHubRevisionCore?.record(quizAttempt,quizCore)||{title:quizAttempt.title,startedAtMs:quizAttempt.startedAtMs,finishedAtMs:quizAttempt.finishedAtMs,...result};const existing=history.findIndex(v=>v.id===record.id||!v.id&&v.startedAtMs===quizAttempt.startedAtMs&&(!v.bankId||v.bankId===quizAttempt.bankId));if(existing<0)history.unshift(record);else history[existing]=record;quizWrite('history',history.slice(0,20));clearInterval(quizTimer);quizResults();clearInterval(quizTimer);quizTimer=setInterval(quizTick,1000);
 }
 function quizResults(){
- quizBody.replaceChildren();if(!quizAttempt)return;const s=quizCore.score(quizAttempt);const score=quizEl('section',undefined,'quizScoreCard');score.append(quizEl('h3','Your results'),quizEl('p',s.correct+' / '+s.total+' correct','quizScoreValue'),quizEl('p',s.percent+'% · '+s.unanswered+' unanswered','quizScoreMeta'));quizBody.append(score,quizEl('p','Saved on this device. These are practice results, not official examination results.','quizHint'));
+ quizBody.replaceChildren();if(!quizAttempt)return;const s=quizCore.score(quizAttempt);const score=quizEl('section',undefined,'quizScoreCard');score.append(quizEl('h3','Your results'),quizEl('p',s.correct+' / '+s.total+' correct','quizScoreValue'),quizEl('p',s.percent+'% · '+s.unanswered+' unanswered','quizScoreMeta'));quizBody.append(score,quizEl('p','Saved on this device. Completed results sync when your account has cloud access. These are practice results, not official examination results.','quizHint'));
  if(!quizAccess()){quizBody.append(quizEl('p','Renew your reading access to view explanations or retry.'));return;}
  const actions=quizEl('div',undefined,'quizTools quizResultActions');actions.append(quizButton('Revise mistakes',async()=>{const epoch=quizEpoch,owner=securityLocalOwner;const retry=quizCore.retry(quizAttempt);if(!retry){quizNotice('All answers were correct.');return;}try{await quizLease();if(epoch!==quizEpoch||owner!==securityLocalOwner)return;quizAttempt=retry;quizSave();quizQuestion();}catch(e){quizNotice(e.message);}}),quizButton('New quiz',quizSetup));if(typeof revisionShow==='function')actions.append(quizButton('Revision dashboard',revisionShow));quizBody.append(actions,quizEl('h3','Answer review','quizSectionHeading'));
  quizAttempt.questions.forEach((q,i)=>{
@@ -83,7 +85,7 @@ function quizQuestion(){
 }
 async function quizLoadBank(id){
  if(cloudUser&&navigator.onLine){const b=await securityCall('getPromoHubQuizBank',{id});if(!quizCore.validBank(b))throw new Error('Invalid published question bank.');return b;}
- const cached=quizRead('banks',{});const b=cached[id];if(quizCore.validBank(b))return b;
+ const cached=quizRead('banks',{});const b=cached[id];if(quizCore.validBank(b)&&quizBankAllowed(id,b))return b;
  if(id==='assessment-learning'){const b=await (await fetch('./starter-quiz.json')).json();if(quizCore.validBank(b))return b;}throw new Error('Download this question set while online first.');
 }
 async function quizSetup(){
@@ -93,9 +95,9 @@ async function quizSetup(){
  try{
   const cached=quizRead('banks',{}),starter=await (await fetch('./starter-quiz.json')).json();if(epoch!==quizEpoch||owner!==securityLocalOwner)return;
   quizBanks=[{id:starter.id,title:starter.title,count:starter.questions.length,topics:[...new Set(starter.questions.map(q=>q.topic))]}];
-  if(cloudUser&&navigator.onLine){try{const r=await securityCall('getPromoHubQuizBanks');if(epoch!==quizEpoch||owner!==securityLocalOwner)return;quizBanks=r.banks;}catch(e){quizWarning='Using saved question sets. '+e.message;quizBanks=[...new Map([...quizBanks,...Object.values(cached).filter(quizCore.validBank).map(b=>({id:b.id,title:b.title,count:b.questions.length,topics:[...new Set(b.questions.map(q=>q.topic))]}))].map(b=>[b.id,b])).values()];}}
-  else quizBanks=[...new Map([...quizBanks,...Object.values(cached).filter(quizCore.validBank).map(b=>({id:b.id,title:b.title,count:b.questions.length,topics:[...new Set(b.questions.map(q=>q.topic))]}))].map(b=>[b.id,b])).values()];
-  quizBody.replaceChildren();quizBody.append(quizEl('p','Choose a reviewed question set. Scores and attempts stay on this device.'));
+  if(cloudUser&&navigator.onLine){try{const r=await securityCall('getPromoHubQuizBanks');if(epoch!==quizEpoch||owner!==securityLocalOwner)return;quizBanks=r.banks;}catch(e){quizWarning='Using saved question sets. '+e.message;quizBanks=[...new Map([...quizBanks,...Object.values(cached).filter(quizCore.validBank).map(b=>({id:b.id,title:b.title,access:b.access,count:b.questions.length,topics:[...new Set(b.questions.map(q=>q.topic))]}))].map(b=>[b.id,b])).values()];}}
+  else quizBanks=[...new Map([...quizBanks,...Object.values(cached).filter(quizCore.validBank).map(b=>({id:b.id,title:b.title,access:b.access,count:b.questions.length,topics:[...new Set(b.questions.map(q=>q.topic))]}))].map(b=>[b.id,b])).values()];
+  quizBanks=quizBanks.filter(b=>quizBankAllowed(b.id,b));quizBody.replaceChildren();quizBody.append(quizEl('p','Choose a reviewed question set. Completed results sync when your account has cloud access; unfinished tests stay on this device.'));
   if(typeof revisionShow==='function')quizBody.append(quizButton('Revision dashboard',revisionShow));
   if(!quizBanks.length){quizBody.append(quizEl('p','No published question sets are available.'));return;}
   const form=document.createElement('form');form.className='quizSetupForm';const select=document.createElement('select'),topic=document.createElement('select'),count=document.createElement('input'),minutes=document.createElement('input');count.type=minutes.type='number';count.min='1';count.max='100';count.value='10';minutes.min='0';minutes.max='120';minutes.value='10';

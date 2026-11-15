@@ -1,5 +1,5 @@
 'use strict';
-/* Status covers reading positions and bookmarks, not quiz results or downloads. */
+/* Status covers reading positions, bookmarks and eligible completed practice results. */
 window.PromoHubSync=(()=>{
  let owner=null,epoch=0,pending={},last=0,error=false,storageError=false,retrying=false;const active=new Set();let revision=0,busySince=0,busyTimer=null;
  function currentOwner(){return typeof securityLocalOwner==='string'?securityLocalOwner:'';}
@@ -23,7 +23,7 @@ window.PromoHubSync=(()=>{
   // Small, successful writes should not flash a loading message on every page turn.
   if(text==='Syncing…'&&!s.retrying){if(!busySince)busySince=Date.now();const remaining=350-(Date.now()-busySince);if(remaining>0){text='Saved on this device';clearTimeout(busyTimer);busyTimer=setTimeout(render,remaining);}}
   else{busySince=0;clearTimeout(busyTimer);busyTimer=null;}
-  document.querySelectorAll('[data-sync-status]').forEach(host=>{const label=host.querySelector('[data-sync-label]'),button=host.querySelector('[data-sync-retry]');if(label&&label.textContent!==text)label.textContent=text;if(button){button.disabled=!s.canRetry;button.onclick=retry;}host.title='Reading positions and bookmarks. Practice results and downloaded books stay on this device.';});}
+  document.querySelectorAll('[data-sync-status]').forEach(host=>{const label=host.querySelector('[data-sync-label]'),button=host.querySelector('[data-sync-retry]');if(label&&label.textContent!==text)label.textContent=text;if(button){button.disabled=!s.canRetry;button.onclick=retry;}host.title='Reading positions, bookmarks and completed practice results. Unfinished tests and downloaded books stay on this device.';});}
  function dirty(item){refreshScope();pending[item]=String(Date.now())+'-'+(++revision);persist();render();}
  function begin(item){refreshScope();const token={epoch,owner,item,revision:pending[item]};if(token.revision!==undefined)active.add(token);render();return token;}
  function complete(token,success){refreshScope();if(!token||token.epoch!==epoch||token.owner!==owner)return;active.delete(token);if(!allowed()||!navigator.onLine){render();return;}if(success){if(pending[token.item]===token.revision)delete pending[token.item];last=Date.now();}else error=true;persist();render();}
@@ -31,7 +31,7 @@ window.PromoHubSync=(()=>{
  function localFailure(){refreshScope();storageError=true;render();}
  async function retry(){refreshScope();if(!state().canRetry)return;const runEpoch=epoch;retrying=true;error=false;render();try{
   if(typeof progressSyncTimer!=='undefined')clearTimeout(progressSyncTimer);
-  const jobs=BOOKS.map(b=>bookmarkSync(b.file));
+  const jobs=BOOKS.map(b=>bookmarkSync(b.file));if(window.PromoHubPracticeSync)jobs.push(window.PromoHubPracticeSync.retry());
   for(const b of BOOKS)if(pending['reading|'+b.file])jobs.push(syncProgressRetry(b.file));
   await Promise.allSettled(jobs);if(epoch===runEpoch&&allowed()&&typeof bookmarkLiveUpdate==='function')bookmarkLiveUpdate();
  }catch{if(epoch===runEpoch)error=true;}finally{if(epoch===runEpoch){retrying=false;render();}}}

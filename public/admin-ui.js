@@ -2,6 +2,7 @@ let securityCursor=null,securityAdminView='',securityAdminEpoch=0;
 let securityUserPage=0,securityUserStarts=[null],securityUserQuery=null;
 const securityUserRowOverrides=new Map();
 function securityIsAdmin(){return cloudUser?.emailVerified===true && securityClaims.promohubAdmin===true && securityProfile?.accountStatus==='active';}
+function securityCanReview(){return securityIsAdmin()||cloudUser?.emailVerified===true&&securityProfile?.accountStatus==='active'&&typeof securityReviewer!=='undefined'&&securityReviewer===true;}
 function securityAccountLabel(account){return account?.displayName || account?.email || 'Account unavailable';}
 function securityIdentity(row,account,prefix=''){
  const p=document.createElement('p');p.className='securityIdentity';
@@ -19,7 +20,7 @@ function securityAdminStart(view,title){
  const host=document.getElementById('securityRecords');host.dataset.view=view;host.textContent='Loading…';
  return {host,adminEpoch:++securityAdminEpoch,authEpoch:securityEpoch};
 }
-function securityAdminCurrent(state){return state.adminEpoch===securityAdminEpoch && state.authEpoch===securityEpoch && securityIsAdmin();}
+function securityAdminCurrent(state){return state.adminEpoch===securityAdminEpoch && state.authEpoch===securityEpoch && (securityIsAdmin()||securityCanReview()&&['quizzes','questionReports'].includes(securityAdminView));}
 function securityResetAdmin(){
  securityCursor=null;securityUserPage=0;securityUserStarts=[null];securityUserQuery=null;document.getElementById('securityUserFilters').hidden=true;securityAdminView='';securityAdminEpoch++;
  securityUserRowOverrides.clear();

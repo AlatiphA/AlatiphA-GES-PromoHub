@@ -43,6 +43,10 @@ service cloud.firestore {
     && request.resource.data.photoURL is string && request.resource.data.photoURL.size() <= 2048
     && request.resource.data.updatedAt == request.time;
    allow create, delete: if false;
+   match /practiceResults/{resultId} {
+    allow read: if cloudOwner(uid) && !exists(/databases/$(database)/documents/accountDeletions/$(uid));
+    allow write: if false;
+   }
    match /access/reader {
     allow get: if owner(uid) && !exists(/databases/$(database)/documents/accountDeletions/$(uid));
     allow list, write: if false;
@@ -101,6 +105,7 @@ service cloud.firestore {
    }
   }
   match /announcements/{noticeId} { allow read: if verified() && active(request.auth.uid); allow write: if false; }
+  match /contentReviewers/{uid} { allow get: if verified() && request.auth.uid==uid && active(uid); allow list, write: if false; }
   match /premiumRequests/{uid} { allow read: if owner(uid); allow write: if false; }
   match /protectedLibrary/{documentId} {
    allow get: if documentId=='current' && protectedLibraryAccess();

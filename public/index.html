@@ -587,6 +587,13 @@
       <h4>Book downloads</h4>
       <p>Check saved books, download all books or remove downloaded copies. Reading progress and bookmarks are kept.</p>
       <button id="downloadsOpen" type="button" class="profileDownloadsButton">Manage downloads</button>
+      <h4>Question reports</h4>
+      <button id="myQuestionReportsOpen" type="button">My question reports</button>
+      <h4>Back up your study data</h4>
+      <p>Save bookmarks, reading positions and completed results for this account. Books, passwords and unfinished tests are excluded.</p>
+      <button id="studyBackupExport" type="button">Export backup</button>
+      <label>Choose a PromoHub backup<input id="studyBackupFile" type="file" accept=".json,application/json"></label>
+      <p id="studyBackupPreview"></p><button id="studyBackupRestore" type="button" hidden>Restore backup</button><p id="studyBackupStatus" role="status" aria-live="polite"></p>
       <h4>On this device</h4>
       <p>Remove PromoHub reading progress, bookmarks, practice results, settings and downloaded books from this browser. Unsynced changes will be lost.</p>
       <p>Your account, subscription and trial dates remain. Cloud-saved data may return when syncing resumes.</p>
@@ -596,7 +603,7 @@
       <div id="securityDeletion" hidden><label for="securityDeleteConfirm">Type DELETE to confirm</label><input id="securityDeleteConfirm" autocomplete="off"><label for="securityPassword">Password, for password accounts</label><input id="securityPassword" type="password" autocomplete="current-password"><button data-security="confirmDelete">Confirm deletion</button></div>
     </div></details>
     <details id="profileAboutSettings" class="profileSetting" name="profile-settings"><summary><svg class="profileSettingIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg><span>About</span><svg class="profileSettingChevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7"/></svg></summary><div class="profileSettingContent aboutPanelContent">
-      <div class="aboutIdentity"><img src="./icon-192.png" width="44" height="44" alt=""><div><strong>AlatiphA PromoHub</strong><p>Version <span id="aboutAppVersion">1.11.27</span></p></div></div>
+      <div class="aboutIdentity"><img src="./icon-192.png" width="44" height="44" alt=""><div><strong>AlatiphA PromoHub</strong><p>Version <span id="aboutAppVersion">1.11.28</span></p></div></div>
       <p>Prepare for GES promotion examinations with past questions, study books, practice tests and revision tools. Save books for offline reading, track your progress and revisit bookmarks. Paid plans include cloud saving and device syncing.</p>
       <p>Developed by Abdul-Latif Ahmed (AlatiphA), AlatiphA Multimedia.</p>
       <section class="aboutCard aboutInstallCard" aria-labelledby="aboutInstallHeading"><strong id="aboutInstallHeading">App installation</strong><p id="aboutInstallStatus" role="status" aria-live="polite">Add AlatiphA PromoHub to this device.</p><div class="aboutUpdateActions"><button id="aboutInstallApp" type="button">Install app</button></div></section>
@@ -651,6 +658,7 @@
 <dialog id="downloadsDialog" class="downloadsDialog" aria-labelledby="downloadsTitle">
  <div class="downloadsHeading"><h2 id="downloadsTitle">Downloads</h2><button id="downloadsClose" type="button" class="navControl" aria-label="Close downloads" title="Close downloads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
  <div class="downloadsBody">
+ <h3>Reader setup</h3><p id="readerSetupStatus" role="status" aria-live="polite">Check reader files before going offline.</p><div class="downloadsActions"><button id="readerSetupCheck" type="button">Check reader setup</button><button id="readerSetupRepair" type="button">Download / repair reader</button></div>
       <p>Save books in this browser to read with or without internet. During a free trial, only Model Aptitude Test for GES 1 is available; subscribe to unlock the other books.</p>
  <p id="downloadsStatus" role="status" aria-live="polite"></p><p id="downloadsStorage"></p>
  <div class="downloadsActions"><button id="downloadsAll" type="button">Download all books</button><button id="downloadsCancel" type="button" hidden>Cancel download</button><button id="downloadsRefresh" type="button">Check downloads</button></div>
@@ -658,8 +666,9 @@
  <p class="downloadsNote">Download books and open one while connected to prepare this browser. PromoHub handles your connection automatically. Trial and guest progress stays on this device. Clearing browser storage can remove downloads. Remove download keeps your progress and bookmarks.</p>
  </div>
 </dialog>
-<script src="./quiz-core.js"></script><script src="./revision-core.js"></script><script src="./practice-tests.js"></script><script src="./revision-dashboard.js"></script><script src="./reading-dashboard.js"></script>
+<script src="./study-records.js"></script><script src="./quiz-core.js"></script><script src="./revision-core.js"></script><script src="./practice-tests.js"></script><script src="./revision-dashboard.js"></script><script src="./reading-dashboard.js"></script><script src="./practice-sync.js"></script><script src="./study-backup-core.js"></script><script src="./study-backup.js"></script>
 <script src="./downloads.js"></script>
+<script src="./reader-resources.js"></script>
 <script src="./install.js"></script>
 <script src="./about.js"></script>
 

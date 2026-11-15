@@ -3,7 +3,7 @@ let quizAdminEpoch=0;
 function quizAdminReset(){quizAdminEpoch++;}
 function quizAdminEl(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
 async function quizAdmin(){
- if(!securityIsAdmin())return;adminCancelSearch();const epoch=++quizAdminEpoch,state=securityAdminStart('quizzes','Practice question banks');
+ if(!securityCanReview())return;adminCancelSearch();const epoch=++quizAdminEpoch,state=securityAdminStart('quizzes','Practice question banks');
  const current=()=>epoch===quizAdminEpoch&&securityAdminCurrent(state);const root=quizAdminEl('div');root.className='quizAdmin';state.host.replaceChildren(root);
  const note=quizAdminEl('p','Review every correct answer, explanation and source before publishing. Draft edits do not change an already published bank. Disable stops new online downloads; offline copies remain on devices. The built-in starter contains 12 adapted foundation questions. Starter edits and disabling apply to signed-in online downloads; guests and previously saved offline copies retain the built-in starter.');note.className='quizAdminNote';root.append(note);
  const list=quizAdminEl('div'),editor=quizAdminEl('div');list.className='quizAdminLibrary';editor.className='quizAdminEditor';editor.hidden=true;root.append(list,editor);let model=null,saving=false;
@@ -19,6 +19,7 @@ async function quizAdmin(){
   const metadata=quizAdminEl('div');metadata.className='quizAdminMetadata';editor.append(metadata);
   const idField=field(metadata,'Bank ID (lowercase letters, numbers and hyphens)','input',model.id,v=>model.id=v);idField.disabled=model.version>0;
   field(metadata,'Title','input',model.title,v=>{model.title=v;title.textContent=v||'New question set';});
+  const accessLabel=quizAdminEl('label','Question-set access'),accessSelect=quizAdminEl('select');for(const [value,label] of [['full','Full library access'],['sample','Free sample for active trials']]){const option=quizAdminEl('option',label);option.value=value;accessSelect.append(option);}accessSelect.value=model.id==='assessment-learning'?'sample':model.access||'full';accessSelect.onchange=()=>{model.access=accessSelect.value;review.checked=false;};accessLabel.append(accessSelect);metadata.append(accessLabel);
   const questions=quizAdminEl('div');questions.className='quizAdminQuestions';editor.append(questions);
   model.questions.forEach((q,index)=>{
    const d=quizAdminEl('details');d.className='quizAdminQuestion';

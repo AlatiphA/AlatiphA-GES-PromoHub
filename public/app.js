@@ -142,7 +142,7 @@ let fontFamily =
    APP VERSION
    Change this on every release
 ========================= */
-const APP_VERSION = "1.11.27";
+const APP_VERSION = "1.11.28";
 
 const versionEl =
   document.getElementById(
@@ -158,7 +158,7 @@ if (versionEl)
 
 function promoHubDeviceDataKey(key){
  const exact=['lastBook','reader-theme','library-theme','fontSize','fontFamily','ges-promohub-pref-updated','ges-promohub-ui-theme','ges-promohub-data'];
- const prefixes=['ges-promohub-data-','ges-promohub-bookmarks-','ges-promohub-bookmark-deletes-','ges-promohub-recent','ges-promohub-quiz-','ges-promohub-sync-','ges-promohub-account-prefs-'];
+ const prefixes=['ges-promohub-practice-','ges-promohub-report-','ges-promohub-bookmark-tombstones-','ges-promohub-data-','ges-promohub-bookmarks-','ges-promohub-bookmark-deletes-','ges-promohub-recent','ges-promohub-quiz-','ges-promohub-sync-','ges-promohub-account-prefs-'];
  return exact.includes(key)||prefixes.some(prefix=>key.startsWith(prefix));
 }
 async function deletePromoHubDeviceData(){
@@ -2639,10 +2639,12 @@ function bookmarkRead(key){try{const v=JSON.parse(localStorage.getItem(key)||'[]
 function bookmarkIdentity(b){return b.cfi+'|'+(b.date||'');}
 function bookmarkCloudRecord(file,b,deleted=false){return {bookFile:file,cfi:b.cfi,chapter:b.chapter||'',progress:Number.isFinite(b.progress)?b.progress:0,date:b.date||'',deleted,updatedAtMs:Date.now(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()};}
 function bookmarkQueueDelete(bookmark){
+ window.PromoHubStudyBackup?.rememberDeleted(selectedBookFile,[bookmark]);
  const scope=bookmarkSyncScope(),pending=bookmarkRead(scope.pending);if(!pending.some(b=>bookmarkIdentity(b)===bookmarkIdentity(bookmark)))pending.push(bookmark);
  localStorage.setItem(scope.pending,JSON.stringify(pending));window.PromoHubSync?.dirty('bookmarks|'+scope.file);return scope;
 }
 function bookmarkReconcile(scope,records){
+ window.PromoHubStudyBackup?.rememberDeleted(scope.file,records.filter(b=>b.deleted===true));
  const pending=bookmarkRead(scope.pending),deleted=new Set([...pending,...records.filter(b=>b.deleted===true)].map(bookmarkIdentity));
  const map=new Map(bookmarkRead(scope.key).filter(b=>!deleted.has(bookmarkIdentity(b))).map(b=>[bookmarkIdentity(b),b]));
  for(const b of records)if(b.deleted!==true&&!deleted.has(bookmarkIdentity(b)))map.set(bookmarkIdentity(b),b);

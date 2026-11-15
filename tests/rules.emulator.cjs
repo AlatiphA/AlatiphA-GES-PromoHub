@@ -18,6 +18,21 @@ before(async()=>{
 after(async()=>{if(env)await env.cleanup();});
 function client(uid,verified=true){return env.authenticatedContext(uid,{email_verified:verified}).firestore();}
 function progress(){return {bookId:'mat1',location:'epubcfi(/6/2)',chapter:'one',progress:10,updatedAt:serverTimestamp()};}
+test('completed practice results are owner-readable only with cloud entitlement and never client-writable',async()=>{
+ await assertSucceeds(getDoc(doc(client('paid'),'users/paid/practiceResults/one')));
+ await assertFails(getDoc(doc(client('trial'),'users/trial/practiceResults/one')));
+ await assertFails(getDoc(doc(client('bob'),'users/paid/practiceResults/one')));
+ await assertFails(setDoc(doc(client('paid'),'users/paid/practiceResults/one'),{correct:100}));
+});
+test('reviewer registry does not grant client access to users, payments or protected publications',async()=>{
+ await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'contentReviewers/trial'),{active:true}));
+ await assertSucceeds(getDoc(doc(client('trial'),'contentReviewers/trial')));
+ await assertFails(getDoc(doc(client('trial'),'contentReviewers/paid')));
+ await assertFails(setDoc(doc(client('trial'),'contentReviewers/trial'),{active:true}));
+ await assertFails(getDoc(doc(client('trial'),'users/paid')));
+ await assertFails(getDoc(doc(client('trial'),'subscriptionPayments/one')));
+ await assertFails(getDoc(doc(client('trial'),'quizPublished/paper')));
+});
 
 test('protected books deny unauthenticated, unverified, trial, expired and suspended readers',async()=>{
  for(const db of [env.unauthenticatedContext().firestore(),client('paid',false),client('trial'),client('expired'),client('suspended')]){
