@@ -10,11 +10,21 @@ Production migration completed on 14 November 2026. All five EPUBs were read bac
 
 The five original EPUBs are kept locally in the ignored `protected-library-source` folder. That folder is excluded from Git and website deployment. Do not add those source files back to `public/library` or commit them.
 
-After deploying release 1.11.27 and the included Firestore rules:
+## Update one or more books (1.11.30 and later)
 
-1. Sign in to PromoHub as an administrator and open `admin.html` → **Protected books**.
-2. Select all five `.epub` files from `protected-library-source`.
-3. Select **Upload and protect books**. The current manifest is published only after all five files upload successfully.
-4. Confirm the admin page says **Protected library is ready**. A verified eligible account can then read and download the paid books; new offline downloads continue to use PromoHub's existing download manager.
+1. Sign in as an administrator and open Administration → Protected books.
+2. Select the book or books to replace and choose a replacement EPUB for each. Filenames do not need to match the original filename.
+3. Select Upload selected books. Only the selected entries change; the remaining editions stay available.
+4. Wait for the publication confirmation. Each uploaded file is read back from server storage and checked against its SHA-256 digest before the manifest changes. A failed upload or verification never publishes partial files. Transactions preserve unrelated concurrent changes and reject a conflicting newer edition of a selected book.
+
+## Add a new protected title
+
+Select Add new book, enter the title and optional description, and choose an EPUB. Publish it alone or together with replacements. Public catalogue metadata contains only the title, description and stable book identity; EPUB bytes stay in access-controlled storage. New titles require the existing full-library entitlement. Guest/trial users still receive only MAT1. Only administrators manage books; the content-reviewer role does not grant this permission.
+
+The app supports up to 100 titles (the six original titles plus 94 new ones), 20 MB per EPUB and 100 MB per upload. Title metadata and the protected manifest commit together only after complete EPUB and chunk integrity checks. The first-ever setup still requires all five original protected books so that the full manifest is complete.
+
+Readers need app 1.11.30 or later to see dynamic titles. The list refreshes on reconnect/foreground, or through Manage downloads → Check for new books. Previously downloaded editions remain until the reader chooses Download again. Bookmarks and positions retain the same stable book identity; reorganising an EPUB can change where an old CFI points.
+
+No production book was added or replaced while developing this update. Upload behaviour is verified with disposable fixtures and the local Firestore emulator.
 
 The old EPUB copies were previously public in the GitHub repository. Removing the current files closes the normal website URLs, but it does not erase copies already downloaded or the earlier public Git commits. Fully removing the books from repository history requires a coordinated history rewrite and cannot recall copies already made.

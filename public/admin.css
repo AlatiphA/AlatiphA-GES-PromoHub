@@ -58,7 +58,22 @@ body.adminPage{display:block;position:static;width:100%;height:auto;min-height:1
 .overviewTableScroll th,.overviewTableScroll td{padding:10px;border-bottom:1px solid var(--ui-border);vertical-align:top;overflow-wrap:anywhere;min-width:110px}
 .overviewWarning{padding:12px;border:1px solid var(--ui-accent);border-radius:10px}
 @media(max-width:640px){.overviewSection{padding:14px}.overviewCard{padding:16px}.overviewExportActions>*{flex:1 1 140px}.overviewCard strong{font-size:24px}}
-.protectedLibraryUpload{display:grid;gap:12px;max-width:760px;padding:18px;border:1px solid var(--ui-border);border-radius:14px;background:var(--ui-surface)}
+.adminShell #securityRecords>.protectedLibraryUpload{display:grid;gap:20px;width:100%;max-width:860px;box-sizing:border-box;margin:0;padding:24px;border:1px solid var(--ui-border);border-radius:16px;background:var(--ui-surface)}
 .protectedLibraryUpload input[type=file]{max-width:100%;padding:10px;border:1px solid var(--ui-border);border-radius:8px}
 .protectedLibraryUpload p{margin:0;line-height:1.55}
 .protectedLibraryUpload button{justify-self:start}
+.adminShell #securityRecords[data-view="library"]{grid-template-columns:minmax(0,1fr)}
+.protectedBookList{display:grid;gap:14px}.protectedBookRow{padding:18px 20px;border:1px solid var(--ui-border);border-radius:12px;background:var(--ui-raised);min-width:0}
+.protectedLibraryUpload .protectedBookChoice{display:flex;align-items:center;gap:12px;min-height:44px;margin:0;font-weight:600;cursor:pointer}
+#securityControls .protectedBookChoice input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:0 0 20px;margin:0;padding:0;accent-color:var(--ui-accent)}
+.protectedBookChoice span{overflow-wrap:anywhere}.protectedBookReplacement{display:grid;gap:12px;margin-top:12px}.protectedBookReplacement label{display:grid;gap:6px}
+.protectedBookStatus{font-size:13px;color:var(--ui-muted)}.protectedBookReplacement input,.protectedBookReplacement textarea{width:100%;box-sizing:border-box}
+.adminShell #securityControls .protectedBookReplacement input,.adminShell #securityControls .protectedBookReplacement textarea{min-width:0;margin:0;padding:12px;border:1px solid var(--ui-border);border-radius:10px;background:var(--ui-surface);color:var(--ui-text);font:inherit;font-size:15px;line-height:1.5}
+.protectedBookReplacement textarea{min-height:88px;resize:vertical}.protectedBookReplacement input[type=file]::file-selector-button{margin-right:10px;padding:8px 12px;border:1px solid var(--ui-border);border-radius:7px;background:var(--ui-raised);color:var(--ui-text);font:inherit;cursor:pointer}
+.protectedLibraryActions{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:12px;padding-top:4px}
+.adminShell #securityControls .protectedLibraryActions button{margin:0;min-height:44px;padding:11px 18px;font-size:14px;font-weight:600;border-radius:10px}
+.adminShell #securityControls .protectedLibraryActions .protectedBookAdd{background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-border)}
+.adminShell #securityControls .protectedLibraryActions .protectedBookPublish{background:var(--ui-accent);color:var(--ui-bg);border-color:var(--ui-accent)}
+.protectedLibraryUpload .protectedLibraryNote{padding-top:18px;border-top:1px solid var(--ui-border);font-size:13px;color:var(--ui-muted)}
+.protectedLibraryUpload .protectedLibraryStatus{padding:12px 14px;border-radius:10px;background:var(--ui-raised);border-left:3px solid var(--ui-accent)}
+@media(max-width:640px){.adminShell #securityRecords>.protectedLibraryUpload{padding:18px;gap:18px}.protectedBookRow{padding:14px 16px}.protectedLibraryActions{justify-content:stretch}.protectedLibraryActions button{flex:1 1 160px}.protectedBookReplacement input[type=file]::file-selector-button{padding:8px}}

@@ -61,3 +61,6 @@ test('a new account or page starts with both dashboard disclosures collapsed',()
  const s=setup();for(const n of s.host.children[0].children.filter(n=>n.tag==='details'))n.open=true;s.ctx.securityLocalOwner='b';s.run('dashboardUpdate()');assert.equal(s.host.children[0].children.filter(n=>n.tag==='details').every(n=>n.open===false),true);
  const fresh=setup();assert.equal(fresh.host.children[0].children.filter(n=>n.tag==='details').every(n=>n.open===false),true);
 });
+
+
+test('cached titles still receive progress controls when their cards arrive after the first dashboard render',()=>{const s=setup(),card={dataset:{file:'./library/one.epub'},children:[],querySelector:()=>card.children[0],append:n=>card.children.push(n)};s.ctx.document.querySelectorAll=()=>[card];s.events['promohub-library-updated']();assert.equal(card.children.length,1);assert.equal(card.children[0].children[0].textContent,'Not started');});

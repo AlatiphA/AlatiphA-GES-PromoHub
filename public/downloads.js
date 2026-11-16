@@ -3,6 +3,7 @@
  'use strict';
  const CACHE='alatipha-ges-promohub-books-v1';
  const dialog=document.getElementById('downloadsDialog'),list=document.getElementById('downloadsList'),status=document.getElementById('downloadsStatus');
+ const boundButtons=new WeakSet();
  const states=new Map(),rows=new Map(),catalog=new Map(BOOKS.map(b=>[b.file,b])),dependencies=['./protected-books.js','https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js','https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js',...['app','auth','firestore','functions'].map(n=>`https://www.gstatic.com/firebasejs/10.14.1/firebase-${n}-compat.js`)];
  let running=false,controller=null,ready=false,supported=!!window.caches&&!!navigator.serviceWorker,assetsReady=false,opener=null,scanEpoch=0,cancelled=false;
  const size=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
@@ -22,7 +23,7 @@
  }
  function workerVersion(){return new Promise(resolve=>{const worker=navigator.serviceWorker?.controller;if(!worker){resolve('');return;}const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();resolve('');},2000);channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data);};worker.postMessage('PROMOHUB_DOWNLOADS_CAPABILITIES',[channel.port2]);});}
  async function scan(){
-  if(running)return;const epoch=++scanEpoch;
+  if(running)return;refreshCatalog();const epoch=++scanEpoch;
   if(!supported){status.textContent='Book downloads are unavailable in this browser. Use a browser with service workers and Cache Storage.';render();return;}
   try{
    ready=(await workerVersion())?.bookCache===CACHE;if(epoch!==scanEpoch)return;
@@ -70,13 +71,17 @@
  async function remove(file){if(running||!catalog.has(file)||!supported)return;if(!confirm('Remove the downloaded copy of '+catalog.get(file).title+'? Your reading progress and bookmarks will remain.'))return;scanEpoch++;try{await (await caches.open(CACHE)).delete(urlFor(file));states.set(file,{bytes:0});status.textContent='Downloaded book removed. Progress and bookmarks retained.';render();}catch(e){status.textContent='Could not remove the download: '+e.message;}}
  function open(){opener=document.activeElement;if(typeof resetPullRefresh==='function')resetPullRefresh();if(!dialog.open)dialog.showModal();scan();}
  function close(){dialog.close();opener?.focus?.();}
- for(const b of BOOKS){const row=document.createElement('article');row.className='downloadRow';const heading=document.createElement('h3');heading.textContent=b.title;const state=document.createElement('p');state.className='downloadState';state.textContent='Checking download…';const progress=document.createElement('progress');progress.max=100;progress.hidden=true;progress.setAttribute('aria-label','Download progress for '+b.title);const actions=document.createElement('div');actions.className='downloadsActions';const down=document.createElement('button');down.type='button';down.textContent='Download';down.setAttribute('aria-label','Download '+b.title);down.addEventListener('click',()=>download(b.file));const del=document.createElement('button');del.type='button';del.textContent='Remove download';del.setAttribute('aria-label','Remove download of '+b.title);del.addEventListener('click',()=>remove(b.file));actions.append(down,del);row.append(heading,state,progress,actions);list.append(row);rows.set(b.file,{state,progress,download:down,remove:del});}
- for(const card of document.querySelectorAll('.bookCard')){const file=card.dataset.file,action=card.querySelector('.bookDownloadButton');if(!action||!catalog.has(file))continue;action.addEventListener('click',async event=>{event.stopPropagation();if(states.get(file)?.bytes){open();}else{await download(file);}});}
+ function refreshCatalog(){
+ for(const b of BOOKS){catalog.set(b.file,b);if(rows.has(b.file))continue;const row=document.createElement('article');row.className='downloadRow';const heading=document.createElement('h3');heading.textContent=b.title;const state=document.createElement('p');state.className='downloadState';state.textContent='Checking download…';const progress=document.createElement('progress');progress.max=100;progress.hidden=true;progress.setAttribute('aria-label','Download progress for '+b.title);const actions=document.createElement('div');actions.className='downloadsActions';const down=document.createElement('button');down.type='button';down.textContent='Download';down.setAttribute('aria-label','Download '+b.title);down.addEventListener('click',()=>download(b.file));const del=document.createElement('button');del.type='button';del.textContent='Remove download';del.setAttribute('aria-label','Remove download of '+b.title);del.addEventListener('click',()=>remove(b.file));actions.append(down,del);row.append(heading,state,progress,actions);list.append(row);rows.set(b.file,{state,progress,download:down,remove:del});}
+ for(const card of document.querySelectorAll('.bookCard')){const file=card.dataset.file,action=card.querySelector('.bookDownloadButton');if(!action||!catalog.has(file)||boundButtons.has(action))continue;boundButtons.add(action);action.addEventListener('click',async event=>{event.stopPropagation();if(states.get(file)?.bytes){open();}else{await download(file);}});}
+ }
+ refreshCatalog();
  document.getElementById('downloadsOpen').addEventListener('click',e=>{e.stopPropagation();open();});document.getElementById('downloadsClose').addEventListener('click',close);
  dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();});
  document.getElementById('downloadsAll').addEventListener('click',downloadAll);document.getElementById('downloadsRefresh').addEventListener('click',scan);document.getElementById('downloadsCancel').addEventListener('click',()=>{cancelled=true;controller?.abort();});
  for(const event of ['online','offline'])window.addEventListener(event,()=>{render();if(!running)scan();});
  navigator.serviceWorker?.addEventListener('controllerchange',scan);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scan();});
+ window.addEventListener('promohub-library-updated',()=>{refreshCatalog();render();if(!running)void scan();});
  window.PromoHubDownloads={open,scan,download,downloadAll,remove,render};render();scan();
 })();

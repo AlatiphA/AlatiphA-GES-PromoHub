@@ -73,11 +73,11 @@ async function dashboardRefreshCloud(){
  dashboardCloudStarted=true;const generation=dashboardGeneration,owner=securityLocalOwner,uid=cloudUser.uid;
  const current=()=>generation===dashboardGeneration&&owner===securityLocalOwner&&cloudUser?.uid===uid&&cloudReady&&navigator.onLine;
  try{
-  const col=cloudDb.collection('users').doc(uid);
-  await Promise.all(BOOKS.map(b=>bookmarkSync(b.file)));if(!current())return;
-  const [reading,marks]=await Promise.all([Promise.all(BOOKS.map(b=>col.collection('reading').doc(dashboardId(b.file)).get())),col.collection('bookmarks').limit(200).get()]);
+  const col=cloudDb.collection('users').doc(uid),snapshotBooks=BOOKS.slice();
+  await Promise.all(snapshotBooks.map(b=>bookmarkSync(b.file)));if(!current())return;
+  const [reading,marks]=await Promise.all([Promise.all(snapshotBooks.map(b=>col.collection('reading').doc(dashboardId(b.file)).get())),col.collection('bookmarks').limit(200).get()]);
   if(!current())return;
-  reading.forEach((s,i)=>{const remote=s.exists?s.data():null,b=BOOKS[i],local=dashboardRead(dashboardDataKey(b.file),{});if(!remote||typeof remote.cfi!=='string'||!remote.cfi.startsWith('epubcfi(')||!(Number(remote.updatedAtMs)>Number(local.updatedAtMs||0))||(rendition&&selectedBookFile===b.file))return;
+  reading.forEach((s,i)=>{const remote=s.exists?s.data():null,b=snapshotBooks[i],local=dashboardRead(dashboardDataKey(b.file),{});if(!remote||typeof remote.cfi!=='string'||!remote.cfi.startsWith('epubcfi(')||!(Number(remote.updatedAtMs)>Number(local.updatedAtMs||0))||(rendition&&selectedBookFile===b.file))return;
    try{localStorage.setItem(dashboardDataKey(b.file),JSON.stringify({...local,location:remote.cfi,progress:remote.progress,chapter:remote.chapter||'',updatedAtMs:remote.updatedAtMs}));}catch{}
   });
   dashboardRemoteMarks=[];marks.forEach(s=>{const m=s.data();if(m.deleted===true)return;if(BOOKS.some(b=>b.file===m.bookFile))dashboardRemoteMarks.push(m);});dashboardRender();
@@ -96,3 +96,5 @@ if(dashboardGrid)dashboardGrid.addEventListener('scroll',()=>{dashboardScrollUnt
 // Refresh deletion records after returning from another device or browser tab.
 window.addEventListener('focus',()=>{dashboardCloudStarted=false;dashboardUpdate();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){dashboardCloudStarted=false;dashboardUpdate();}});
+
+window.addEventListener('promohub-library-updated',()=>{dashboardGeneration++;dashboardCloudStarted=false;dashboardSignature='';dashboardUpdate();});

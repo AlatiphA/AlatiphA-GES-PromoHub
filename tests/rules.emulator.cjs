@@ -18,6 +18,31 @@ before(async()=>{
 after(async()=>{if(env)await env.cleanup();});
 function client(uid,verified=true){return env.authenticatedContext(uid,{email_verified:verified}).firestore();}
 function progress(){return {bookId:'mat1',location:'epubcfi(/6/2)',chapter:'one',progress:10,updatedAt:serverTimestamp()};}
+const customBookId='book-'+ 'a'.repeat(32),customBookFile='./library/'+customBookId+'.epub';
+
+test('only administrators publish public title metadata and new protected chunks',async()=>{
+ const adminDb=env.authenticatedContext('trial',{email_verified:true,promohubAdmin:true}).firestore(),catalog={schema:1,updatedAtMs:Date.now(),books:{[customBookId]:{id:customBookId,file:customBookFile,title:'A protected title',description:'Study material',createdAtMs:1}}};
+ await assertSucceeds(setDoc(doc(adminDb,'libraryCatalog/current'),catalog));
+ await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(),'libraryCatalog/current')));
+ await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(),'libraryCatalog')));
+ for(const db of [client('paid'),client('trial'),client('complimentary')])await assertFails(setDoc(doc(db,'libraryCatalog/current'),catalog));
+ await assertFails(setDoc(doc(adminDb,'libraryCatalog/current'),{...catalog,epub:'private content'}));
+ const chunk={bookId:customBookId,sha256:'a'.repeat(64),index:0,total:1,data:Bytes.fromUint8Array(new Uint8Array([80,75,3,4]))};
+ await assertSucceeds(setDoc(doc(adminDb,'protectedLibraryChunks/custom-book'),chunk));
+ for(const db of [env.unauthenticatedContext().firestore(),client('trial'),client('expired')])await assertFails(getDoc(doc(db,'protectedLibraryChunks/custom-book')));
+ await assertSucceeds(getDoc(doc(client('paid'),'protectedLibraryChunks/custom-book')));
+ await assertFails(setDoc(doc(adminDb,'protectedLibraryChunks/invalid-custom-book'),{...chunk,bookId:'../outside'}));
+});
+
+test('published new titles support paid reading progress and bookmarks without granting trial cloud access',async()=>{
+ await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'libraryCatalog/current'),{schema:1,updatedAtMs:1,books:{[customBookId]:{id:customBookId,file:customBookFile,title:'New title',description:'',createdAtMs:1}}}));
+ const data={bookFile:customBookFile,cfi:'epubcfi(/6/2)',chapter:'One',progress:12,updatedAtMs:1,updatedAt:serverTimestamp()};
+ await assertSucceeds(setDoc(doc(client('paid'),'users/paid/reading/custom'),data));
+ await assertSucceeds(setDoc(doc(client('paid'),'users/paid/bookmarks/custom'),{...data,date:'2026-11-16',deleted:false}));
+ await assertFails(setDoc(doc(client('trial'),'users/trial/reading/custom'),data));
+ await assertFails(setDoc(doc(client('paid'),'users/paid/reading/unknown'),{...data,bookFile:'./library/book-'+ 'b'.repeat(32)+'.epub'}));
+ await assertFails(setDoc(doc(client('paid'),'users/paid/reading/outside'),{...data,bookFile:'https://outside.example/book.epub'}));
+});
 test('completed practice results are owner-readable only with cloud entitlement and never client-writable',async()=>{
  await assertSucceeds(getDoc(doc(client('paid'),'users/paid/practiceResults/one')));
  await assertFails(getDoc(doc(client('trial'),'users/trial/practiceResults/one')));

@@ -27,6 +27,12 @@ service cloud.firestore {
   function protectedLibraryAdmin() {
    return verified() && active(request.auth.uid) && request.auth.token.get('promohubAdmin',false)==true;
   }
+  function libraryBookFile(file) {
+   return file in ['./library/gespasco.epub','./library/mat1.epub','./library/mat2.epub','./library/etmala.epub','./library/nfatfges.epub','./library/eigala.epub']
+    || (file is string && file.matches('[.]/library/book-[a-f0-9]{32}[.]epub')
+     && exists(/databases/$(database)/documents/libraryCatalog/current)
+     && get(/databases/$(database)/documents/libraryCatalog/current).data.books.get(file.split('/')[2].split('[.]')[0],{}).get('file','')==file);
+  }
   function readerDataValid() {
    return request.resource.data.keys().hasOnly(['bookId','location','progress','chapter','updatedAt'])
     && request.resource.data.bookId is string && request.resource.data.bookId.size() <= 100
@@ -65,7 +71,7 @@ service cloud.firestore {
     allow read, delete: if cloudOwner(uid);
     allow create, update: if cloudOwner(uid)
      && request.resource.data.keys().hasOnly(['bookFile','cfi','progress','chapter','updatedAtMs','updatedAt'])
-     && request.resource.data.bookFile in ['./library/gespasco.epub','./library/mat1.epub','./library/mat2.epub','./library/etmala.epub','./library/nfatfges.epub','./library/eigala.epub']
+     && libraryBookFile(request.resource.data.bookFile)
      && request.resource.data.cfi is string && request.resource.data.cfi.size() <= 4096
      && request.resource.data.chapter is string && request.resource.data.chapter.size() <= 2048
      && request.resource.data.progress is number && request.resource.data.progress >= 0 && request.resource.data.progress <= 100
@@ -80,7 +86,7 @@ service cloud.firestore {
     allow read: if cloudOwner(uid);
     allow create, update: if cloudOwner(uid) && (!exists(/databases/$(database)/documents/users/$(uid)/bookmarks/$(id)) || resource.data.get('deleted',false)!=true || request.resource.data.get('deleted',false)==true) && (
      (request.resource.data.keys().hasOnly(['bookFile','cfi','chapter','progress','date','updatedAtMs','updatedAt','deleted'])
-      && request.resource.data.bookFile in ['./library/gespasco.epub','./library/mat1.epub','./library/mat2.epub','./library/etmala.epub','./library/nfatfges.epub','./library/eigala.epub']
+      && libraryBookFile(request.resource.data.bookFile)
       && request.resource.data.cfi is string && request.resource.data.cfi.size() <= 4096
       && request.resource.data.chapter is string && request.resource.data.chapter.size() <= 2048
       && request.resource.data.progress is number && request.resource.data.progress >= 0 && request.resource.data.progress <= 100
@@ -107,6 +113,16 @@ service cloud.firestore {
   match /announcements/{noticeId} { allow read: if verified() && active(request.auth.uid); allow write: if false; }
   match /contentReviewers/{uid} { allow get: if verified() && request.auth.uid==uid && active(uid); allow list, write: if false; }
   match /premiumRequests/{uid} { allow read: if owner(uid); allow write: if false; }
+  match /libraryCatalog/{documentId} {
+   // This document contains public book titles/descriptions only, never EPUB data.
+   allow get: if documentId=='current';
+   allow list: if false;
+   allow create, update: if documentId=='current' && protectedLibraryAdmin()
+    && request.resource.data.keys().hasOnly(['schema','updatedAtMs','books'])
+    && request.resource.data.schema==1 && request.resource.data.updatedAtMs is number
+    && request.resource.data.books is map && request.resource.data.books.size()<=94;
+   allow delete: if false;
+  }
   match /protectedLibrary/{documentId} {
    allow get: if documentId=='current' && protectedLibraryAccess();
    allow list: if false;
@@ -116,7 +132,7 @@ service cloud.firestore {
     && request.resource.data.updatedAtMs is number
     && request.resource.data.books is map
     && request.resource.data.books.keys().hasAll(['gespasco','mat2','etmala','nfatfges','eigala'])
-    && request.resource.data.books.keys().hasOnly(['gespasco','mat2','etmala','nfatfges','eigala']);
+    && request.resource.data.books.size()<=99;
    allow delete: if false;
   }
   match /protectedLibraryChunks/{chunkId} {
@@ -124,7 +140,8 @@ service cloud.firestore {
    allow list: if false;
    allow create, update: if protectedLibraryAdmin()
     && request.resource.data.keys().hasOnly(['bookId','sha256','index','total','data'])
-    && request.resource.data.bookId in ['gespasco','mat2','etmala','nfatfges','eigala']
+    && (request.resource.data.bookId in ['gespasco','mat2','etmala','nfatfges','eigala']
+     || (request.resource.data.bookId is string && request.resource.data.bookId.matches('book-[a-f0-9]{32}')))
     && request.resource.data.sha256 is string && request.resource.data.sha256.matches('^[a-f0-9]{64}$')
     && request.resource.data.index is int && request.resource.data.index>=0
     && request.resource.data.total is int && request.resource.data.total>0 && request.resource.data.total<=100

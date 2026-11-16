@@ -9,6 +9,7 @@
   './library/nfatfges.epub':{id:'nfatfges',title:'Notes for Aptitude Test for GES'},
   './library/eigala.epub':{id:'eigala',title:'Education in Ghana'}
  };
+ const dynamicId=file=>typeof file==='string'&&/^\.\/library\/(book-[a-f0-9]{32})\.epub$/.exec(file)?.[1];
  const urlFor=file=>new URL(file,document.baseURI).href;
  const abortIfNeeded=signal=>{if(signal?.aborted)throw new Error('Download cancelled.');};
  const timed=(promise,label,signal)=>new Promise((resolve,reject)=>{
@@ -23,7 +24,7 @@
   return response?.ok?response:null;
  }
  async function getBlob(file,{preferCached=true,onProgress=()=>{},signal}={}){
-  const config=BOOKS[file];if(!config)throw new Error('Unknown protected book.');
+  const id=dynamicId(file),config=BOOKS[file]||(id?{id,title:window.PromoHubLibraryCatalog?.find(file)?.title||'Protected book'}:null);if(!config)throw new Error('Unknown protected book.');
   if(typeof subscriptionBookAllowed!=='function'||!subscriptionBookAllowed(file))throw new Error(typeof subscriptionBookAccessMessage==='function'?subscriptionBookAccessMessage(file)||'An active subscription or complimentary reading grant is required.':'Reading access is not ready. Reopen PromoHub and retry.');
   if(preferCached){const saved=await cached(file);if(saved)return saved.blob();}
   if(navigator.onLine===false)throw new Error('Connect to the internet and download this book first to read it offline.');
@@ -49,5 +50,5 @@
   const magic=new Uint8Array(await blob.slice(0,4).arrayBuffer());if(magic[0]!==80||magic[1]!==75||magic[2]!==3||magic[3]!==4)throw new Error('The protected file is not a valid EPUB book.');
   return blob;
  }
- window.PromoHubProtectedBooks=Object.freeze({isProtected:file=>Object.prototype.hasOwnProperty.call(BOOKS,file),getBlob,bookCache:BOOK_CACHE,chunkBytes:CHUNK_BYTES});
+ window.PromoHubProtectedBooks=Object.freeze({isProtected:file=>Object.prototype.hasOwnProperty.call(BOOKS,file)||!!dynamicId(file),getBlob,bookCache:BOOK_CACHE,chunkBytes:CHUNK_BYTES});
 })();

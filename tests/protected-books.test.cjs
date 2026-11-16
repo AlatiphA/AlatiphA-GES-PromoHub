@@ -3,9 +3,10 @@ const test=require('node:test'),assert=require('node:assert/strict'),vm=require(
 const file='./library/gespasco.epub',source=fs.readFileSync(require.resolve('../public/protected-books.js'),'utf8');
 function setup(options={}){
  const bytes=new Uint8Array(307205);bytes.set([80,75,3,4]);bytes[307204]=9;
- const sha=createHash('sha256').update(bytes).digest('hex'),entry={file,size:bytes.length,sha256:sha,chunkCount:2},calls=[];
+ const target=options.dynamic?'./library/book-'+ 'a'.repeat(32)+'.epub':file,bookId=options.dynamic?'book-'+ 'a'.repeat(32):'gespasco';
+ const sha=createHash('sha256').update(bytes).digest('hex'),entry={file:target,size:bytes.length,sha256:sha,chunkCount:2},calls=[];
  const snap=data=>({exists:!!data,data:()=>data});
- const db={doc:()=>({get:async()=>{calls.push('manifest');return snap(options.missingManifest?null:{schema:1,books:{gespasco:entry}});}}),collection:()=>({doc:id=>({get:async()=>{calls.push(id);const index=Number(id.slice(-3)),part=bytes.slice(index*307200,(index+1)*307200);if(options.corrupt&&index===1)part[0]^=1;return snap(options.missingChunk&&index===1?null:{bookId:'gespasco',sha256:sha,index,total:2,data:{toUint8Array:()=>part}});}})})};
+ const db={doc:()=>({get:async()=>{calls.push('manifest');return snap(options.missingManifest?null:{schema:1,books:{[bookId]:entry}});}}),collection:()=>({doc:id=>({get:async()=>{calls.push(id);const index=Number(id.slice(-3)),part=bytes.slice(index*307200,(index+1)*307200);if(options.corrupt&&index===1)part[0]^=1;return snap(options.missingChunk&&index===1?null:{bookId,sha256:sha,index,total:2,data:{toUint8Array:()=>part}});}})})};
  const caches={open:async()=>({match:async()=>options.saved?new Response(bytes):undefined})};
  const ctx={window:{firebase:{apps:[{}]},caches},firebase:{firestore:()=>db},caches,cloudUser:{uid:'paid',emailVerified:true},subscriptionBookAllowed:()=>options.allowed!==false,subscriptionBookAccessMessage:()=> 'Subscription required',document:{baseURI:'https://example.test/'},navigator:{onLine:!options.offline},URL,Blob,Response,Uint8Array,AbortController,crypto:webcrypto,setTimeout,clearTimeout};
  if(options.missingAccess)delete ctx.subscriptionBookAllowed;
@@ -34,3 +35,6 @@ test('an offline reader without a saved copy receives recovery instructions',asy
 test('missing protected library has a visible setup message',async()=>{
  await assert.rejects(setup({missingManifest:true}).api.getBlob(file),/not been uploaded yet/);
 });
+
+
+test('new protected catalogue titles use authorized chunks and the same integrity checks',async()=>{const s=setup({dynamic:true}),target='./library/book-'+ 'a'.repeat(32)+'.epub';assert.equal(s.api.isProtected(target),true);const blob=await s.api.getBlob(target,{preferCached:false});assert.deepEqual(new Uint8Array(await blob.arrayBuffer()),s.bytes);assert.equal(s.calls.length,3);});

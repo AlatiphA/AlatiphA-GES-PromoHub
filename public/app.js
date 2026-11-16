@@ -142,7 +142,7 @@ let fontFamily =
    APP VERSION
    Change this on every release
 ========================= */
-const APP_VERSION = "1.11.29";
+const APP_VERSION = "1.11.30";
 
 const versionEl =
   document.getElementById(
@@ -209,6 +209,7 @@ const BOOKS = [
   }  
 
 ];
+if(typeof window!=='undefined')BOOKS.push(...(window.PromoHubLibraryCatalog?.extraBooks()||[]));
 
 let selectedBookFile =
   localStorage.getItem("lastBook") ||
