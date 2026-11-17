@@ -142,7 +142,7 @@ let fontFamily =
    APP VERSION
    Change this on every release
 ========================= */
-const APP_VERSION = "1.11.30";
+const APP_VERSION = "1.11.31";
 
 const versionEl =
   document.getElementById(
@@ -2805,7 +2805,7 @@ function updateAccountUI(user) {
   // Restored Auth supplies identity immediately; server profile updates arrive separately.
   if ((user?.uid || '') !== (cloudUser?.uid || '')) return;
   const avatar = user ? {displayName:securityProfile?.displayName || user.displayName,email:user.email,photoURL:user.photoURL} : null;
-  [document.getElementById("profileAvatar"), document.getElementById("libraryProfileAvatar"), document.getElementById("accountAvatar")].forEach(el => setAvatar(el,avatar));
+  setAvatar(document.getElementById("accountAvatar"),avatar);
   document.getElementById("accountName").textContent = user ? (securityProfile?.displayName || user.displayName || user.email || "PromoHub user") : "Account connection paused";
   document.getElementById("accountEmail").textContent = user?.email || "";
   if (!user || !securityProfile) document.getElementById("accountType").textContent = !user ? "Reconnect to restore account controls" : user.emailVerified ? "Account details updating…" : "Email verification required";
@@ -2881,6 +2881,13 @@ if (googleSignInBtn) googleSignInBtn.addEventListener("click", async () => {
 
 /* Account panel */
 const accountPanel = document.getElementById("accountPanel");
+function syncProfileButtonState() {
+  const expanded=String(accountPanel.classList.contains("open"));
+  [document.getElementById("profileBtn"), document.getElementById("libraryProfileBtn")].forEach(button => button?.setAttribute("aria-expanded",expanded));
+}
+// Renewal, reconnect and security flows can also open or close this panel.
+new MutationObserver(syncProfileButtonState).observe(accountPanel,{attributes:true,attributeFilter:["class"]});
+syncProfileButtonState();
 function openAccount() {
   if (cloudUser) { updateAccountUI(cloudUser); accountPanel.classList.add("open"); return; }
   const restoring=typeof securityLocalOwner!=='undefined' && !!securityLocalOwner && !securityGuestChosen && (!profileAuthResolved || securityOfflineReadingAllowed());

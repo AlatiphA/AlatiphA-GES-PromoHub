@@ -4,7 +4,12 @@ const read=name=>fs.readFileSync(path.join(__dirname,'../public',name),'utf8');
 test('reader controls stay together, preserve existing action IDs and have accessible back/profile controls',()=>{
  const html=read('index.html'),header=html.match(/<header>[\s\S]*?<\/header>/)[0];
  assert.match(header,/<div class="headerActions"[^>]*>[\s\S]*data-open-inbox[\s\S]*id="profileBtn"[\s\S]*<\/div>/);
- for(const id of ['backBtn','profileBtn','profileAvatar','libraryProfileBtn','libraryProfileAvatar','accountClose','faqCloseBtn'])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
+ for(const id of ['backBtn','profileBtn','libraryProfileBtn','accountAvatar','accountClose','faqCloseBtn'])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
+ for(const id of ['profileBtn','libraryProfileBtn']){
+  const button=html.match(new RegExp('<button id="'+id+'"[\\s\\S]*?</button>'))[0];
+  assert.match(button,/aria-haspopup="dialog" aria-controls="accountPanel" aria-expanded="false"/);
+  assert.match(button,/class="profilePersonIcon"/);assert.match(button,/class="profileDropdownArrow"/);
+ }
  assert.match(header,/aria-label="Back to Library"/);assert.match(header,/aria-label="Account"/);
  assert.match(html,/id="accountClose"[^>]*aria-label="Close account"/);
 });
