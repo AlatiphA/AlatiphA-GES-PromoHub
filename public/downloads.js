@@ -4,7 +4,7 @@
  const CACHE='alatipha-ges-promohub-books-v1';
  const dialog=document.getElementById('downloadsDialog'),list=document.getElementById('downloadsList'),status=document.getElementById('downloadsStatus');
  const boundButtons=new WeakSet();
- const states=new Map(),rows=new Map(),catalog=new Map(BOOKS.map(b=>[b.file,b])),dependencies=['./protected-books.js','https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js','https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js',...['app','auth','firestore','functions'].map(n=>`https://www.gstatic.com/firebasejs/10.14.1/firebase-${n}-compat.js`)];
+ const states=new Map(),rows=new Map(),catalog=new Map(BOOKS.map(b=>[b.file,b])),dependencies=['./protected-books.js','https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js','https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js',...['app','auth','firestore','functions'].map(n=>`https://www.gstatic.com/firebasejs/13.4.0/firebase-${n}-compat.js`)];
  let running=false,controller=null,ready=false,supported=!!window.caches&&!!navigator.serviceWorker,assetsReady=false,opener=null,scanEpoch=0,cancelled=false;
  const size=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
  const connected=()=>navigator.onLine!==false;

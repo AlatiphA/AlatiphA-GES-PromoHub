@@ -142,7 +142,7 @@ let fontFamily =
    APP VERSION
    Change this on every release
 ========================= */
-const APP_VERSION = "1.11.31";
+const APP_VERSION = "1.11.32";
 
 const versionEl =
   document.getElementById(

@@ -22,7 +22,7 @@ test('complete validated downloads use the stable host-relative cache and reader
 });
 test('offline-ready requires cached reader dependencies as well as a complete book',async()=>{
  const s=await prepared();const shell=await s.context.caches.open('alatipha-ges-promohub-v1.8.3');
- for(const n of ['app','auth','firestore','functions'])await shell.put('https://www.gstatic.com/firebasejs/10.14.1/firebase-'+n+'-compat.js',new Response('sdk'));
+ for(const n of ['app','auth','firestore','functions'])await shell.put('https://www.gstatic.com/firebasejs/13.4.0/firebase-'+n+'-compat.js',new Response('sdk'));
  for(const u of ['https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js','https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js'])await shell.put(u,new Response('js'));
  await shell.put('./protected-books.js',new Response('protected reader'));
  await s.api.scan();await s.api.download('./library/mat1.epub');assert.match(state(s),/Downloaded/);s.navigator.onLine=false;await s.api.scan();assert.match(state(s),/Downloaded/);assert.equal(s.ids.downloadsAll.disabled,true);
