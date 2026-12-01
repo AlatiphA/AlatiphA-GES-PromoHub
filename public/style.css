@@ -1761,6 +1761,24 @@ dialog.readerAccessDialog{position:fixed;inset:0;margin:auto;width:min(520px,cal
 .accountBody .aboutCard{padding:14px;border:1px solid var(--ui-border,#d4d9d4);border-radius:12px;background:var(--ui-surface,#fff);min-width:0}
 .accountBody .aboutCard>strong{display:block;font-size:13px;font-weight:600}
 .accountBody .aboutCard p{margin:8px 0 0;font-size:13px;line-height:1.6;overflow-wrap:anywhere;color:var(--ui-muted,#606b66)}
+.accountBody .aboutUpdatesCard{padding:18px;background:var(--ui-raised,#faf8f4)}
+.accountBody .aboutUpdatesCard>strong{font-size:16px}
+.accountBody .aboutUpdateSummary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0;padding:14px;border:1px solid var(--ui-border,#d4d9d4);border-radius:12px;background:var(--ui-surface,#fff)}
+.accountBody .aboutUpdateSummary>div{display:grid;gap:6px;min-width:0;align-content:start}
+.accountBody .aboutUpdateSummary>div>span{font-size:12px;line-height:1.4;color:var(--ui-muted,#606b66)}
+.accountBody .aboutUpdateSummary strong{font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.accountBody .aboutUpdateBadge{grid-column:1/-1;justify-self:start;padding:6px 11px;border-radius:999px;background:var(--ui-raised,#faf8f4);color:var(--ui-muted,#606b66);font-size:12px;font-weight:700;line-height:1.4}
+.accountBody .aboutUpdateBadge[data-state="current"]{background:#e8f4eb;color:#23623a}
+.accountBody .aboutUpdateBadge[data-state="available"]{background:#fff3d7;color:#785300}
+.accountBody .aboutUpdateBadge[data-state="checking"]{background:#eaf2fb;color:#315d88}
+.accountBody .aboutUpdateBadge[data-state="attention"]{background:#fbe9e7;color:#8a3026}
+.accountBody .aboutUpdatesCard .aboutUpdateActions{grid-template-columns:minmax(0,1fr);gap:10px;margin-top:16px}
+.accountBody .aboutUpdateNote{font-size:12px;line-height:1.6;color:var(--ui-muted,#606b66)}
+html[data-ui-theme="dark"] .accountBody .aboutUpdateBadge[data-state="current"]{background:#203d2c;color:#a8dfb6}
+html[data-ui-theme="dark"] .accountBody .aboutUpdateBadge[data-state="available"]{background:#493b1e;color:#f2d28a}
+html[data-ui-theme="dark"] .accountBody .aboutUpdateBadge[data-state="checking"]{background:#223b50;color:#b1d6f4}
+html[data-ui-theme="dark"] .accountBody .aboutUpdateBadge[data-state="attention"]{background:#4c2a29;color:#ffb9b0}
+@media(max-width:380px){.accountBody .aboutUpdatesCard{padding:14px}.accountBody .aboutUpdateSummary{grid-template-columns:minmax(0,1fr)}}
 .accountBody .aboutUpdateActions{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:12px}
 .accountBody #securityControls .aboutUpdateActions button{box-sizing:border-box;width:100%;min-height:44px;margin:0;padding:10px 14px;border:1px solid var(--ui-border,#d4d9d4);border-radius:10px;background:var(--ui-surface,#fff);color:var(--ui-text,#242b29);font:inherit;font-size:13px;line-height:1.4;cursor:pointer}
 .accountBody #securityControls .aboutUpdateActions #aboutInstallUpdate{background:#956433;color:#fff;border-color:#956433}
